@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../data/models.dart';
 import '../state/donor_model.dart';
 
 class SignInPage extends StatefulWidget {
@@ -12,17 +11,11 @@ class SignInPage extends StatefulWidget {
 
 class _SignInPageState extends State<SignInPage> {
   final form = GlobalKey<FormState>();
-  final name = TextEditingController(),
-      email = TextEditingController(),
-      password = TextEditingController();
-  bool register = false;
-  String? blood;
-  String area = areas.first;
-  DateTime? lastDate;
+  final email = TextEditingController(), password = TextEditingController();
+  bool hidden = true;
 
   @override
   void dispose() {
-    name.dispose();
     email.dispose();
     password.dispose();
     super.dispose();
@@ -33,13 +26,7 @@ class _SignInPageState extends State<SignInPage> {
     await widget.model.authenticate({
       'email': email.text.trim(),
       'password': password.text,
-      if (register) ...{
-        'name': name.text.trim(),
-        'blood_type': blood,
-        'area': area,
-        'last_donated_on': lastDate?.toIso8601String().substring(0, 10),
-      },
-    }, register: register);
+    }, register: false);
   }
 
   @override
@@ -72,21 +59,12 @@ class _SignInPageState extends State<SignInPage> {
                       ],
                     ),
                     Text(
-                      register ? 'Create donor profile' : 'Donor sign in',
+                      'Welcome back',
                       style: Theme.of(context).textTheme.headlineLarge,
                     ),
-                    Text(
-                      register
-                          ? 'Use fictional details for this classroom project.'
-                          : 'See nearby blood requests and let hospital staff know if you can come.',
+                    const Text(
+                      'Sign in to see nearby blood requests and let hospital staff know if you can come.',
                     ),
-                    if (register)
-                      TextFormField(
-                        controller: name,
-                        decoration: const InputDecoration(labelText: 'Name'),
-                        validator: (s) =>
-                            (s ?? '').trim().isEmpty ? 'Enter a name.' : null,
-                      ),
                     TextFormField(
                       controller: email,
                       keyboardType: TextInputType.emailAddress,
@@ -97,54 +75,20 @@ class _SignInPageState extends State<SignInPage> {
                     ),
                     TextFormField(
                       controller: password,
-                      obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Password'),
-                      validator: (s) => (s ?? '').length >= (register ? 8 : 1)
-                          ? null
-                          : register
-                          ? 'Use at least 8 characters.'
-                          : 'Enter your password.',
+                      obscureText: hidden,
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        suffixIcon: IconButton(
+                          tooltip: hidden ? 'Show password' : 'Hide password',
+                          icon: Icon(
+                            hidden ? Icons.visibility : Icons.visibility_off,
+                          ),
+                          onPressed: () => setState(() => hidden = !hidden),
+                        ),
+                      ),
+                      validator: (s) =>
+                          (s ?? '').isEmpty ? 'Enter your password.' : null,
                     ),
-                    if (register) ...[
-                      DropdownButtonFormField<String>(
-                        initialValue: blood,
-                        decoration: const InputDecoration(
-                          labelText: 'Blood group',
-                        ),
-                        items: menuItems(bloodTypes),
-                        onChanged: (v) => setState(() => blood = v),
-                        validator: (s) =>
-                            s == null ? 'Select a blood group.' : null,
-                      ),
-                      DropdownButtonFormField<String>(
-                        initialValue: area,
-                        decoration: const InputDecoration(
-                          labelText: 'Approximate area',
-                        ),
-                        items: menuItems(areas),
-                        onChanged: (v) => setState(() => area = v!),
-                      ),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.calendar_today_outlined),
-                        label: Text(
-                          lastDate == null
-                              ? 'Last donation date (optional)'
-                              : lastDate!.toIso8601String().substring(0, 10),
-                        ),
-                        onPressed: () async {
-                          final today = DateTime.now();
-                          final date = await showDatePicker(
-                            context: context,
-                            initialDate: lastDate ?? today,
-                            firstDate: DateTime(1900),
-                            lastDate: today,
-                          );
-                          if (date != null && mounted) {
-                            setState(() => lastDate = date);
-                          }
-                        },
-                      ),
-                    ],
                     if (model.error != null)
                       Text(
                         model.error!,
@@ -154,28 +98,20 @@ class _SignInPageState extends State<SignInPage> {
                       ),
                     FilledButton(
                       onPressed: model.busy ? null : submit,
-                      child: Text(register ? 'Create account' : 'Sign in'),
+                      child: const Text('Sign in'),
                     ),
-                    if (!register)
-                      OutlinedButton(
-                        onPressed: model.busy
-                            ? null
-                            : () => model.authenticate({
-                                'email': 'sara@example.test',
-                                'password': 'Nabd-demo-26',
-                              }),
-                        child: const Text('Try Sara’s demo'),
-                      ),
-                    TextButton(
+                    OutlinedButton(
                       onPressed: model.busy
                           ? null
-                          : () => setState(() {
-                              register = !register;
-                              form.currentState?.reset();
+                          : () => model.authenticate({
+                              'email': 'sara@example.test',
+                              'password': 'Nabd-demo-26',
                             }),
-                      child: Text(
-                        register ? 'Back to sign in' : 'Create a donor account',
-                      ),
+                      child: const Text('Try Sara’s demo'),
+                    ),
+                    TextButton(
+                      onPressed: model.busy ? null : model.openRegister,
+                      child: const Text('No account yet? Create one'),
                     ),
                   ],
                 ),

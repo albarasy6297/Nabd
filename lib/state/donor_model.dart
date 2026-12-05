@@ -84,7 +84,17 @@ class DonorModel extends ChangeNotifier {
         signedIn = true;
       });
 
+  Future<bool> register(Json fields) async {
+    final ok = await authenticate(fields, register: true);
+    if (ok) navigation.home();
+    return ok;
+  }
+
   void openRequest(int id) => navigation.openRequest(id);
+  void openRegister() {
+    error = null;
+    navigation.openRegister();
+  }
 
   Future<bool> respond(int id, String decision) =>
       _change(() => service.respond(id, decision));

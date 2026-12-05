@@ -9,6 +9,7 @@ import 'data/donor_service.dart';
 import 'navigation.dart';
 import 'state/donor_model.dart';
 import 'ui/home_page.dart';
+import 'ui/register_page.dart';
 import 'ui/request_page.dart';
 import 'ui/sign_in_page.dart';
 import 'ui/splash_page.dart';
@@ -110,6 +111,7 @@ class _NabdAppState extends State<NabdApp> with WidgetsBindingObserver {
             return HomePage(model: widget.model);
           },
         ),
+        '/register': (_) => RegisterPage(model: widget.model),
         '/request': (context) => RequestPage(
           model: widget.model,
           id: ModalRoute.of(context)!.settings.arguments as int,
