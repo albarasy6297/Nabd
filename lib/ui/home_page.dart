@@ -164,6 +164,7 @@ class RequestList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final donor = data.donor;
+    final requests = model.visibleRequests;
     final theme = Theme.of(context);
     return RefreshIndicator(
       onRefresh: model.refresh,
@@ -203,31 +204,76 @@ class RequestList extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text('Nearby requests', style: theme.textTheme.titleLarge),
-          if (data.requests.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final (filter, label) in const [
+                (RequestFilter.all, 'All'),
+                (RequestFilter.urgent, 'Urgent'),
+                (RequestFilter.nearby, 'Within 5 km'),
+              ])
+                ChoiceChip(
+                  label: Text(label),
+                  selected: model.filter == filter,
+                  onSelected: (_) => model.setFilter(filter),
+                ),
+            ],
+          ),
+          if (requests.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(
-                'No matching requests right now. You can check your travel radius in Profile.',
+                model.filter == RequestFilter.all
+                    ? 'No matching requests right now. You can check your travel radius in Profile.'
+                    : 'No requests match this filter.',
               ),
             ),
-          for (final r in data.requests)
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(vertical: 5),
-              leading: CircleAvatar(
-                backgroundColor: const Color(0xfff4dfe4),
-                child: Text(
-                  r.bloodType,
-                  style: const TextStyle(color: Color(0xff722238)),
+          for (final r in requests)
+            Card(
+              margin: const EdgeInsets.only(top: 10),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
                 ),
+                leading: CircleAvatar(
+                  backgroundColor: const Color(0xfff4dfe4),
+                  child: Text(
+                    r.bloodType,
+                    style: const TextStyle(color: Color(0xff722238)),
+                  ),
+                ),
+                title: Text(r.hospital),
+                subtitle: Text(
+                  '#${r.id} · ${r.km.toStringAsFixed(1)} km · ${r.free} of ${r.units} units open${r.status == 'new' ? '' : ' · ${r.status}'}',
+                ),
+                trailing: UrgencyBadge(urgency: r.urgency),
+                onTap: () => model.openRequest(r.id),
               ),
-              title: Text(r.hospital),
-              subtitle: Text(
-                '#${r.id} · ${r.km.toStringAsFixed(1)} km · ${r.urgency}${r.status == 'new' ? '' : ' · ${r.status}'}',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => model.openRequest(r.id),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class UrgencyBadge extends StatelessWidget {
+  const UrgencyBadge({super.key, required this.urgency});
+  final String urgency;
+  @override
+  Widget build(BuildContext context) {
+    final urgent = urgency == 'Urgent';
+    final color = urgent ? const Color(0xffc62828) : const Color(0xff1565c0);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        urgency,
+        style: TextStyle(color: color, fontWeight: FontWeight.w600),
       ),
     );
   }

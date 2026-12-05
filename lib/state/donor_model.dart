@@ -4,6 +4,8 @@ import '../data/donor_service.dart';
 import '../data/models.dart';
 import '../navigation.dart';
 
+enum RequestFilter { all, urgent, nearby }
+
 class DonorModel extends ChangeNotifier {
   DonorModel(this.service, this.navigation);
   final DonorService service;
@@ -14,6 +16,22 @@ class DonorModel extends ChangeNotifier {
   int _revision = 0;
   String? error;
   void Function(BloodRequest)? onNewMatch;
+  RequestFilter filter = RequestFilter.all;
+
+  /// Requests on the home feed after the selected filter chip is applied.
+  List<BloodRequest> get visibleRequests {
+    final all = dashboard?.requests ?? const <BloodRequest>[];
+    return switch (filter) {
+      RequestFilter.all => all,
+      RequestFilter.urgent => all.where((r) => r.urgency == 'Urgent').toList(),
+      RequestFilter.nearby => all.where((r) => r.km <= 5).toList(),
+    };
+  }
+
+  void setFilter(RequestFilter value) {
+    filter = value;
+    notifyListeners();
+  }
 
   Future<void> restore() async {
     try {
