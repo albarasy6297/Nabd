@@ -94,6 +94,11 @@ class RequestPage extends StatelessWidget {
                     icon: const Icon(Icons.directions_outlined),
                     label: const Text('Open demo location'),
                   ),
+                  OutlinedButton.icon(
+                    onPressed: () => model.navigation.openConfirmation(id),
+                    icon: const Icon(Icons.receipt_long_outlined),
+                    label: const Text('Show confirmation'),
+                  ),
                   TextButton(
                     onPressed: model.busy
                         ? null
@@ -106,7 +111,7 @@ class RequestPage extends StatelessWidget {
                   FilledButton(
                     onPressed: model.busy || r.free == 0
                         ? null
-                        : () => model.respond(id, 'accepted'),
+                        : () => model.accept(id),
                     child: const Text('Accept request'),
                   ),
                   if (r.status != 'declined')

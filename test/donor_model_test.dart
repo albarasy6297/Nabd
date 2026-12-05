@@ -84,6 +84,9 @@ void main() {
     expect(find.text('Request details'), findsOneWidget);
     await tester.tap(find.text('Accept request'));
     await tester.pumpAndSettle();
+    expect(find.text('Thank you, your pledge is recorded!'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
     expect(find.text('You accepted this request.'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();

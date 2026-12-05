@@ -114,6 +114,12 @@ class DonorModel extends ChangeNotifier {
     navigation.openRegister();
   }
 
+  Future<bool> accept(int id) async {
+    final ok = await respond(id, 'accepted');
+    if (ok) navigation.openConfirmation(id);
+    return ok;
+  }
+
   Future<bool> respond(int id, String decision) =>
       _change(() => service.respond(id, decision));
   Future<bool> saveProfile(Json fields) =>
