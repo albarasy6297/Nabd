@@ -11,6 +11,7 @@ import 'state/donor_model.dart';
 import 'ui/home_page.dart';
 import 'ui/request_page.dart';
 import 'ui/sign_in_page.dart';
+import 'ui/splash_page.dart';
 
 /// Run with `--dart-define=NABD_LIVE=true` to use the Laravel server.
 /// Otherwise the app uses built-in demo data and needs no server.
@@ -104,11 +105,7 @@ class _NabdAppState extends State<NabdApp> with WidgetsBindingObserver {
         '/': (_) => ListenableBuilder(
           listenable: widget.model,
           builder: (_, _) {
-            if (widget.model.starting) {
-              return const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              );
-            }
+            if (widget.model.starting) return const SplashPage();
             if (!widget.model.signedIn) return SignInPage(model: widget.model);
             return HomePage(model: widget.model);
           },
