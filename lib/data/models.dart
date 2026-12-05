@@ -29,11 +29,12 @@ class BloodRequest {
       km = (json['km'] as num).toDouble(),
       status = json['status'] as String,
       address = json['address'] as String?,
+      phone = json['hospital_phone'] as String?,
       point = (json['point'] as List?)?.cast<num>();
   final int id, units, free;
   final double km;
   final String hospital, bloodType, urgency, status;
-  final String? address;
+  final String? address, phone;
   final List<num>? point;
 }
 

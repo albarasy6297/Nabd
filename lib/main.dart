@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import 'data/demo_service.dart';
 import 'data/donor_service.dart';
 import 'navigation.dart';
 import 'state/donor_model.dart';
@@ -11,9 +12,15 @@ import 'ui/home_page.dart';
 import 'ui/request_page.dart';
 import 'ui/sign_in_page.dart';
 
+/// Run with `--dart-define=NABD_LIVE=true` to use the Laravel server.
+/// Otherwise the app uses built-in demo data and needs no server.
+const live = bool.fromEnvironment('NABD_LIVE');
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final api = HospitalApi(http.Client(), const FlutterSecureStorage());
+  final DonorService api = live
+      ? HospitalApi(http.Client(), const FlutterSecureStorage())
+      : DemoHospital();
   final navigation = AppNavigation();
   runApp(NabdApp(model: DonorModel(api, navigation), navigation: navigation));
 }
