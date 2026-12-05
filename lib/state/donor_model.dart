@@ -28,6 +28,12 @@ class DonorModel extends ChangeNotifier {
     };
   }
 
+  /// Requests the donor accepted that staff have not completed yet.
+  List<BloodRequest> get pledges => [
+    for (final r in dashboard?.requests ?? const <BloodRequest>[])
+      if (r.status == 'accepted') r,
+  ];
+
   void setFilter(RequestFilter value) {
     filter = value;
     notifyListeners();

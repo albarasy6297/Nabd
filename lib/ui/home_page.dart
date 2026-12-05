@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../state/donor_model.dart';
+import 'history_page.dart';
 import 'profile_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -72,27 +73,7 @@ class _HomePageState extends State<HomePage> with RestorationMixin {
               Expanded(
                 child: switch (tab.value) {
                   0 => RequestList(model: model, data: data),
-                  1 => ListView(
-                    padding: const EdgeInsets.all(20),
-                    children: [
-                      Text(
-                        'Donation history',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 12),
-                      if (data.history.isEmpty)
-                        const Text(
-                          'When staff record a donation, it will appear here.',
-                        ),
-                      for (final item in data.history)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.check_circle_outline),
-                          title: Text(item.hospital),
-                          subtitle: Text(item.date),
-                        ),
-                    ],
-                  ),
+                  1 => HistoryPage(model: model, data: data),
                   _ => ProfilePage(
                     key: ValueKey(data.donor.id),
                     model: model,
