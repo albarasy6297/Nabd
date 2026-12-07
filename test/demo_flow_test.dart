@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nabd/data/demo_service.dart';
+import 'package:nabd/data/models.dart';
 import 'package:nabd/main.dart';
 import 'package:nabd/navigation.dart';
 import 'package:nabd/state/donor_model.dart';
@@ -10,11 +11,50 @@ void main() {
   test('filter chips narrow the request feed', () async {
     final vm = DonorModel(DemoHospital(delay: Duration.zero), AppNavigation());
     await vm.authenticate({'email': 'a@b.c', 'password': 'x'});
-    expect(vm.visibleRequests, hasLength(4));
+    // Sara is O-, who can give to every group.
+    expect(vm.visibleRequests.map((r) => r.id), containsAll([41, 42, 43, 44]));
     vm.setFilter(RequestFilter.urgent);
     expect(vm.visibleRequests.every((r) => r.urgency == 'Urgent'), isTrue);
     vm.setFilter(RequestFilter.nearby);
     expect(vm.visibleRequests.every((r) => r.km <= 5), isTrue);
+  });
+
+  test('the feed follows the donor blood group', () async {
+    final vm = DonorModel(DemoHospital(delay: Duration.zero), AppNavigation());
+    await vm.authenticate({'email': 'a@b.c', 'password': 'x'});
+    Future<void> changeTo(String blood) =>
+        vm.saveProfile({'blood_type': blood});
+
+    await changeTo('AB+');
+    expect(vm.visibleRequests, isEmpty);
+
+    // An accepted request stays after the group changes.
+    await changeTo('O-');
+    await vm.respond(41, 'accepted');
+    await changeTo('AB+');
+    expect(vm.visibleRequests.map((r) => r.id), [41]);
+  });
+
+  test('red-cell compatibility matches the server table', () {
+    const donorsFor = {
+      'O-': ['O-'],
+      'O+': ['O-', 'O+'],
+      'A-': ['O-', 'A-'],
+      'A+': ['O-', 'O+', 'A-', 'A+'],
+      'B-': ['O-', 'B-'],
+      'B+': ['O-', 'O+', 'B-', 'B+'],
+      'AB-': ['O-', 'A-', 'B-', 'AB-'],
+      'AB+': bloodTypes,
+    };
+    for (final MapEntry(key: recipient, value: donors) in donorsFor.entries) {
+      for (final donor in bloodTypes) {
+        expect(
+          canGive(donor, recipient),
+          donors.contains(donor),
+          reason: '$donor to $recipient',
+        );
+      }
+    }
   });
 
   testWidgets('register, accept a request and see it pending in history', (
@@ -37,7 +77,7 @@ void main() {
     await tester.enterText(field('Confirm password'), 'password1');
     await tester.tap(find.text('Blood group'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('O+').last);
+    await tester.tap(find.text('O-').last);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Create account and start'));
     await tester.tap(find.text('Create account and start'));

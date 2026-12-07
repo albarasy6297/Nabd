@@ -3,6 +3,16 @@ import 'dart:async';
 import 'donor_service.dart';
 import 'models.dart';
 
+/// Red-cell compatibility: can [donor] give to [recipient]?
+/// Same rule as the server's Matching::compatible.
+bool canGive(String donor, String recipient) {
+  final from = donor.substring(0, donor.length - 1); // 'AB+' -> 'AB'
+  final to = recipient.substring(0, recipient.length - 1);
+  final abo = from == 'O' || from == to || to == 'AB';
+  final rh = donor.endsWith('-') || recipient.endsWith('+');
+  return abo && rh;
+}
+
 /// In-memory stand-in for the hospital server, so every screen can be shown
 /// without running Laravel. Data resets when the app restarts.
 class DemoHospital implements DonorService {
@@ -18,16 +28,17 @@ class DemoHospital implements DonorService {
     'radius_km': 10,
     'wait_days': 0,
     'phone': '',
-    'last_donated_on': '2026-07-14',
+    'last_donated_on': '2026-10-14',
   };
   final List<Json> _requests = [
     _request(41, 'Central Hospital', 'O-', 'Urgent', 3, 1, 2.8),
     _request(42, 'University Hospital', 'O+', 'Urgent', 2, 0, 4.1),
     _request(43, 'Harbour Clinic', 'A+', 'Standard', 1, 0, 6.5),
     _request(44, 'Northside Medical Centre', 'B-', 'Standard', 2, 1, 8.9),
+    _request(45, 'Test Data', 'B-', 'Standard', 4, 2, 2.4),
   ];
   final List<Json> _history = [
-    {'hospital': 'Central Hospital', 'date': '2026-07-14'},
+    {'hospital': 'Central Hospital', 'date': '2026-10-14'},
     {'hospital': 'Harbour Clinic', 'date': '2026-03-02'},
   ];
 
@@ -83,7 +94,17 @@ class DemoHospital implements DonorService {
     if (!_session) throw const ApiError('Sign in to continue.', 401);
     return Dashboard.fromJson({
       'profile': _profile,
-      'requests': [for (final r in _requests) Map.of(r)],
+      // Only requests this donor can give to. An accepted one stays visible
+      // even if the blood group is changed afterwards, like on the server.
+      'requests': [
+        for (final r in _requests)
+          if (r['status'] == 'accepted' ||
+              canGive(
+                _profile['blood_type'] as String,
+                r['blood_type'] as String,
+              ))
+            Map.of(r),
+      ],
       'history': [for (final h in _history) Map.of(h)],
     });
   }
